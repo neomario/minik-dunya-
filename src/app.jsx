@@ -72,11 +72,42 @@ const SFX = {
   soft() { tone(392, { to: 300, d: 0.28, v: 0.13 }); tone(330, { t: 0.14, to: 262, d: 0.3, v: 0.11 }); },
   blip(i = 0) { tone(480 + i * 55, { to: 700 + i * 55, d: 0.1, v: 0.12 }); },
   whoosh() { tone(300, { to: 900, d: 0.25, v: 0.1 }); },
-  piano(f) {
-    [[1, 'sine', 0.32], [2, 'sine', 0.1], [3, 'sine', 0.05], [1, 'triangle', 0.08]]
-      .forEach(([m, type, v]) => tone(f * m, { type, v, d: 1.3 / m + 0.3, a: 0.004 }));
-  },
+  piano(f) { playPiano(f); },
 };
+
+/* piyano: notalar bir kez hazırlanır, basınca hazır ses anında çalar */
+const PIANO_BUF = {};
+let PG = null;
+function pianoBuffer(f) {
+  const c = ac(); if (!c) return null;
+  const key = Math.round(f);
+  if (PIANO_BUF[key]) return PIANO_BUF[key];
+  const sr = c.sampleRate, n = Math.floor(sr * 1.9), b = c.createBuffer(1, n, sr), d = b.getChannelData(0);
+  const parts = [[1, 1, 1.1], [2, 0.42, 1.7], [3, 0.2, 2.5], [4, 0.1, 3.3], [5, 0.05, 4.1], [6, 0.025, 5]];
+  const br = 1 + f / 1200;
+  for (const [m, a, k] of parts) {
+    const w = (2 * Math.PI * f * m * (1 + 0.0004 * m * m)) / sr, dec = Math.exp(-(k * br) / sr);
+    let amp = a, ph = m > 1 ? 0.3 * m : 0;
+    for (let i = 0; i < n; i++) { d[i] += amp * Math.sin(ph + w * i); amp *= dec; }
+  }
+  const atk = Math.floor(sr * 0.003), ham = Math.floor(sr * 0.012), rel = Math.floor(sr * 0.08);
+  for (let i = 0; i < n; i++) {
+    let v = d[i] * 0.3;
+    if (i < atk) v *= i / atk;
+    if (i > n - rel) v *= (n - i) / rel;
+    if (i < ham) v += (Math.random() * 2 - 1) * 0.05 * (1 - i / ham);
+    d[i] = v;
+  }
+  PIANO_BUF[key] = b;
+  return b;
+}
+function playPiano(f) {
+  if (!S.sound) return;
+  const c = ac(); if (!c) return;
+  if (!PG) { PG = c.createGain(); PG.gain.value = 0.9; PG.connect(c.destination); }
+  const b = pianoBuffer(f); if (!b) return;
+  const src = c.createBufferSource(); src.buffer = b; src.connect(PG); src.start(0);
+}
 const play = (k, ...a) => { if (S.sound && S.sfxOn && S.sfxVol > 0) SFX[k](...a); };
 const setSfxVol = (v) => { S.sfxVol = v; if (MG && AC) MG.gain.setTargetAtTime(0.7 * v, AC.currentTime, 0.05); };
 
@@ -599,7 +630,10 @@ function Shapes({ lang, fx }) {
 function Piano({ lang, fx }) {
   const [down, setDown] = useState({});
   const [notes, setNotes] = useState([]);
-  const [sayC, setSayC] = useState(true);
+  const [sayC, setSayC] = useState(() => load('pianoSay', '0') === '1');
+  const lastSay = useRef(0);
+  useEffect(() => save('pianoSay', sayC ? '1' : '0'), [sayC]);
+  useEffect(() => { PIANO.forEach((k, i) => setTimeout(() => pianoBuffer(k.f), 20 + i * 40)); }, []);
   const [song, setSong] = useState(false);
   const timers = useRef([]);
   const sayRef = useRef(sayC); sayRef.current = sayC;
@@ -609,14 +643,32 @@ function Piano({ lang, fx }) {
 
   const hit = (i, talk = true) => {
     const k = PIANO[i];
-    play('piano', k.f);
+    playPiano(k.f);
     setDown((d) => ({ ...d, [i]: true }));
     setTimeout(() => setDown((d) => ({ ...d, [i]: false })), 190);
     const id = Math.random();
     setNotes((n) => [...n, { id, i, e: pickOne(['🎵', '🎶', '♪', '♫']), dx: rnd(-40, 40), r: rnd(-30, 30) }]);
     setTimeout(() => setNotes((n) => n.filter((q) => q.id !== id)), 1300);
-    if (talk && sayRef.current) fx.say(cap(k[lang], lang));
+    // renk adı: sadece tuşlara yavaş basılıyorsa ve konuşma bitmişse (notaları bölmesin)
+    const now = Date.now(), quiet = now - lastSay.current > 1200;
+    lastSay.current = now;
+    if (talk && sayRef.current && quiet && !(hasTTS && window.speechSynthesis.speaking)) fx.say(cap(k[lang], lang));
   };
+  /* parmak/kalem takibi: basınca çal, tuşlar üzerinde kayınca sıradaki notayı çal */
+  const fingers = useRef(new Map());
+  const keyAt = (e) => { const el = document.elementFromPoint(e.clientX, e.clientY); const b = el && el.closest && el.closest('[data-k]'); return b ? +b.dataset.k : -1; };
+  const kDown = (e) => {
+    e.preventDefault();
+    try { e.currentTarget.releasePointerCapture && e.currentTarget.releasePointerCapture(e.pointerId); } catch (_) {}
+    const k = keyAt(e); fingers.current.set(e.pointerId, k);
+    if (k >= 0) hit(k);
+  };
+  const kMove = (e) => {
+    if (!fingers.current.has(e.pointerId)) return;
+    const k = keyAt(e);
+    if (k >= 0 && k !== fingers.current.get(e.pointerId)) { fingers.current.set(e.pointerId, k); hit(k, false); }
+  };
+  const kUp = (e) => { fingers.current.delete(e.pointerId); };
   const playSong = () => {
     if (song) return;
     play('click'); hush(); setSong(true);
@@ -638,13 +690,14 @@ function Piano({ lang, fx }) {
           ⭐ {T[lang].song}
         </button>
       </div>
-      <div className="flex-1 min-h-0 flex gap-[clamp(6px,1.4vw,16px)] px-[max(12px,env(safe-area-inset-left))] pb-[max(18px,env(safe-area-inset-bottom))]">
+      <div className="flex-1 min-h-0 flex gap-[clamp(6px,1.4vw,16px)] px-[max(12px,env(safe-area-inset-left))] pb-[max(18px,env(safe-area-inset-bottom))]"
+        style={{ touchAction: 'none' }} onPointerDown={kDown} onPointerMove={kMove} onPointerUp={kUp} onPointerCancel={kUp} onPointerLeave={kUp}>
         {PIANO.map((k, i) => (
           <div key={i} className="relative flex-1 h-full">
             {notes.filter((n) => n.i === i).map((n) => (
               <span key={n.id} className="note" style={{ '--dx': n.dx + 'px', '--r': n.r + 'deg', color: k.hex }}>{n.e}</span>
             ))}
-            <button onPointerDown={(e) => { e.preventDefault(); hit(i); }}
+            <button data-k={i} tabIndex={-1} aria-label={k.n[lang === 'tr' ? 0 : 1]}
               className="key touch-manipulation select-none w-full h-full rounded-t-2xl rounded-b-[30px] flex flex-col items-center justify-end pb-[6%]"
               style={{
                 background: `linear-gradient(180deg, color-mix(in srgb, ${k.hex} 55%, #fff) 0%, ${k.hex} 55%, color-mix(in srgb, ${k.hex} 80%, #000) 100%)`,
