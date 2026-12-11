@@ -14,6 +14,24 @@ const save = (k, v) => { try { localStorage.setItem('oyunBahcesi.' + k, String(v
 
 /* ================= ses efektleri (Web Audio) ================= */
 let AC = null, MG = null;
+/* iPad sessiz moddayken de ses çalsın: oturumu "oynatma" türüne al */
+let KEEPALIVE = null;
+function playbackSession() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  try {
+    if (!KEEPALIVE) {
+      const rate = 8000, n = rate / 2, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+      const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      w(36, 'data'); v.setUint32(40, n * 2, true);
+      KEEPALIVE = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
+      KEEPALIVE.loop = true; KEEPALIVE.setAttribute('playsinline', '');
+    }
+    const p = KEEPALIVE.play(); if (p && p.catch) p.catch(() => {});
+  } catch (e) {}
+}
 function ac() {
   try {
     if (!AC) {
@@ -21,7 +39,7 @@ function ac() {
       if (!C) return null;
       AC = new C(); MG = AC.createGain(); MG.gain.value = 0.55; MG.connect(AC.destination);
     }
-    if (AC.state === 'suspended') AC.resume();
+    if (AC.state !== 'running') { const p = AC.resume(); if (p && p.catch) p.catch(() => {}); }
     return AC;
   } catch (e) { return null; }
 }
@@ -91,7 +109,7 @@ function speak(text, { queue = false } = {}) {
   } catch (e) {}
 }
 const hush = () => { try { hasTTS && window.speechSynthesis.cancel(); } catch (e) {} };
-function unlock() { ac(); try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) {} }
+function unlock() { playbackSession(); ac(); try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) {} }
 
 /* ================= metinler ve veriler ================= */
 const T = {
@@ -1804,5 +1822,8 @@ function App() {
 if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window.self) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
 }
+
+document.addEventListener('pointerdown', () => { if (AC && AC.state !== 'running') { playbackSession(); ac(); } }, true);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && AC) { playbackSession(); ac(); } });
 
 createRoot(document.getElementById('root')).render(<App />);
