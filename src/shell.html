@@ -42,6 +42,12 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .th-book.scene{background-color:#fff6e6;background-image:radial-gradient(#f1dcc0 1.6px,transparent 1.6px);background-size:26px 26px}
 .byline{font-size:clamp(.9rem,2vmin,1.2rem);color:var(--sub);opacity:.85}
 .th-forest .byline{color:#fff3d6;margin-top:.7em}
+.vol{-webkit-appearance:none;appearance:none;height:30px;background:transparent;margin:4px 0 0}
+.vol::-webkit-slider-runnable-track{height:12px;border-radius:999px;background:linear-gradient(90deg,#3a86ff,#9b5de5)}
+.vol:disabled::-webkit-slider-runnable-track{background:#d5d9e4}
+.vol::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-9px;border-radius:50%;background:#fff;border:4px solid #3a86ff;box-shadow:0 3px 6px rgba(0,0,0,.2)}
+.vol::-moz-range-track{height:12px;border-radius:999px;background:linear-gradient(90deg,#3a86ff,#9b5de5)}
+.vol::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:4px solid #3a86ff}
 .tbtn{background:var(--bbg);border:3px solid var(--bbd);color:var(--bfg);box-shadow:var(--bsh);border-radius:var(--brad)}
 .twinkle{animation:twinkle 3s ease-in-out infinite alternate}
 @keyframes twinkle{from{opacity:.25}to{opacity:1}}

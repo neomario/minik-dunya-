@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createRoot } from 'react-dom/client';
 
 /* ================= yardımcılar ================= */
-const S = { sound: true, lang: 'tr' };
+const S = { sound: true, lang: 'tr', sfxOn: true, sfxVol: 0.8, voiceOn: true, voiceVol: 1, musicOn: true, musicVol: 0.35 };
 const rnd = (a, b) => a + Math.random() * (b - a);
 const ri = (a, b) => Math.floor(rnd(a, b + 1));
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -37,7 +37,7 @@ function ac() {
     if (!AC) {
       const C = window.AudioContext || window.webkitAudioContext;
       if (!C) return null;
-      AC = new C(); MG = AC.createGain(); MG.gain.value = 0.55; MG.connect(AC.destination);
+      AC = new C(); MG = AC.createGain(); MG.gain.value = 0.7 * S.sfxVol; MG.connect(AC.destination);
     }
     if (AC.state !== 'running') { const p = AC.resume(); if (p && p.catch) p.catch(() => {}); }
     return AC;
@@ -77,7 +77,40 @@ const SFX = {
       .forEach(([m, type, v]) => tone(f * m, { type, v, d: 1.3 / m + 0.3, a: 0.004 }));
   },
 };
-const play = (k, ...a) => { if (S.sound) SFX[k](...a); };
+const play = (k, ...a) => { if (S.sound && S.sfxOn && S.sfxVol > 0) SFX[k](...a); };
+const setSfxVol = (v) => { S.sfxVol = v; if (MG && AC) MG.gain.setTargetAtTime(0.7 * v, AC.currentTime, 0.05); };
+
+/* ================= arka plan müziği (dosyasız, Web Audio ile) ================= */
+const MUSIC = (() => {
+  let gain = null, timer = null, next = 0, step = 0, on = false, duck = 1, mute = 1;
+  const SPB = 60 / 92 / 2; // sekizlik nota süresi
+  const N = { C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196, A2: 110, G2: 98, F2: 87.31, A3: 220, C4: 261.63, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880 };
+  const mel = ('E5 - G5 - A5 G5 E5 - D5 - E5 G5 E5 - - - C5 - D5 - E5 G5 A5 - G5 - E5 D5 C5 - - - ' +
+    'A5 - G5 - E5 - G5 - F5 - E5 D5 E5 - - - C5 - E5 - D5 - C5 D5 E5 - D5 - C5 - - -').trim().split(' ');
+  const bass = ['C3', 'G2', 'A2', 'E3', 'F2', 'C3', 'G2', 'G3', 'A2', 'E3', 'F2', 'C3', 'C3', 'G2', 'C3', 'C3'];
+  const note = (f, t, d, v, type) => {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(gain); o.start(t); o.stop(t + d + 0.05);
+  };
+  const sched = () => {
+    if (!AC || AC.state !== 'running') return;
+    if (next < AC.currentTime) next = AC.currentTime + 0.05;
+    while (next < AC.currentTime + 0.3) {
+      const m = mel[step % mel.length];
+      if (m !== '-') note(N[m], next, SPB * 2.2, 0.08, 'triangle');
+      if (step % 4 === 0) { const b = N[bass[(step / 4) % bass.length]]; note(b, next, SPB * 4.2, 0.06, 'sine'); note(b * 2, next, SPB * 3, 0.025, 'sine'); }
+      next += SPB; step++;
+    }
+  };
+  const level = () => { if (gain && AC) gain.gain.setTargetAtTime(S.musicVol * 0.9 * duck * mute, AC.currentTime, 0.25); };
+  return {
+    start() { if (on) return; const c = ac(); if (!c) return; if (!gain) { gain = c.createGain(); gain.gain.value = 0; gain.connect(c.destination); } on = true; next = c.currentTime + 0.1; level(); timer = setInterval(sched, 100); },
+    stop() { on = false; clearInterval(timer); if (gain && AC) gain.gain.setTargetAtTime(0, AC.currentTime, 0.1); },
+    level, duck(d) { duck = d; level(); }, mute(m) { mute = m ? 0 : 1; level(); },
+  };
+})();
 
 /* ================= seslendirme (Web Speech) ================= */
 let VOICES = [];
@@ -95,20 +128,21 @@ function voiceFor(l) {
 }
 const KEEP = [];
 function speak(text, { queue = false } = {}) {
-  if (!S.sound || !text || !hasTTS) return;
+  if (!S.sound || !S.voiceOn || S.voiceVol <= 0 || !text || !hasTTS) return;
   try {
     const s = window.speechSynthesis;
     if (!queue) s.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = S.lang === 'tr' ? 'tr-TR' : 'en-US';
     const v = voiceFor(S.lang); if (v) u.voice = v;
-    u.rate = 0.9; u.pitch = 1.1; u.volume = 1;
+    u.rate = 0.9; u.pitch = 1.1; u.volume = S.voiceVol;
+    u.onstart = () => MUSIC.duck(0.3);
     KEEP.push(u);
-    u.onend = u.onerror = () => { const i = KEEP.indexOf(u); if (i > -1) KEEP.splice(i, 1); };
+    u.onend = u.onerror = () => { const i = KEEP.indexOf(u); if (i > -1) KEEP.splice(i, 1); if (!KEEP.length) MUSIC.duck(1); };
     s.speak(u);
   } catch (e) {}
 }
-const hush = () => { try { hasTTS && window.speechSynthesis.cancel(); } catch (e) {} };
+const hush = () => { try { hasTTS && window.speechSynthesis.cancel(); } catch (e) {} KEEP.length = 0; MUSIC.duck(1); };
 function unlock() { playbackSession(); ac(); try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) {} }
 
 /* ================= metinler ve veriler ================= */
@@ -1672,6 +1706,50 @@ function ThemeSheet({ lang, theme, setTheme, onClose }) {
   );
 }
 
+function SoundSheet({ lang, sound, setSound, snd, setSnd, onClose }) {
+  const tr = lang === 'tr';
+  const rows = [
+    { k: 'sfx', e: '🔔', name: tr ? 'Tuş sesleri' : 'Button sounds', test: () => { S.sfxOn = true; play('pop'); setTimeout(() => play('good'), 180); } },
+    { k: 'voice', e: '🗣️', name: tr ? 'Konuşma' : 'Voice', test: () => speak(tr ? 'Merhaba!' : 'Hello!') },
+    { k: 'music', e: '🎶', name: tr ? 'Arka plan müziği' : 'Background music', test: () => {} },
+  ];
+  const set = (k, patch) => setSnd((p) => ({ ...p, [k]: { ...p[k], ...patch } }));
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{ background: 'rgba(20,20,40,.45)' }} onClick={onClose}>
+      <div className="appear bg-white rounded-[32px] p-5 sm:p-7 w-full max-w-[640px] shadow-2xl text-[#2b2d42]" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center mb-4">
+          <h2 className="flex-1 m-0 font-extrabold text-[clamp(1.4rem,3vw,2rem)]">🔊 {tr ? 'Ses ayarları' : 'Sound settings'}</h2>
+          <button onClick={onClose} aria-label="Kapat" className={`${TOY} w-12 h-12 rounded-full bg-[#f0f2f8] text-2xl font-extrabold`}>✕</button>
+        </div>
+        <button onClick={() => setSound(!sound)}
+          className={`${TOY} ${BTN3D} w-full rounded-2xl py-3 mb-4 font-extrabold text-[clamp(1.05rem,2.4vw,1.35rem)] ${sound ? 'bg-[#2ec27e] text-white' : 'bg-[#e9ecf3] text-[#5c5f7a]'}`}>
+          {sound ? '🔊 ' + (tr ? 'Tüm sesler açık' : 'All sounds on') : '🔇 ' + (tr ? 'Tüm sesler kapalı' : 'All sounds off')}
+        </button>
+        <div className={`flex flex-col gap-3 ${sound ? '' : 'opacity-40 pointer-events-none'}`}>
+          {rows.map((r) => {
+            const v = snd[r.k];
+            return (
+              <div key={r.k} className="flex items-center gap-3 bg-[#f6f7fb] rounded-2xl p-3">
+                <button onClick={() => { set(r.k, { on: !v.on }); if (!v.on) setTimeout(r.test, 60); }} aria-label={r.name}
+                  className={`${TOY} shrink-0 w-14 h-14 rounded-2xl text-[1.8rem] leading-none ${v.on ? 'bg-white shadow-[0_4px_0_rgba(0,0,0,0.12)]' : 'bg-[#e2e5ee] grayscale opacity-60'}`}>{r.e}</button>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center font-extrabold text-[clamp(1rem,2.2vw,1.2rem)]">
+                    <span className="flex-1 truncate">{r.name}</span>
+                    <span className="tabular-nums text-[#5c5f7a]">{v.on ? Math.round(v.vol * 100) + '%' : (tr ? 'Kapalı' : 'Off')}</span>
+                  </div>
+                  <input type="range" min="0" max="100" step="5" value={Math.round(v.vol * 100)} disabled={!v.on} aria-label={r.name}
+                    onChange={(e) => set(r.k, { vol: e.target.value / 100 })}
+                    onPointerUp={r.test} className="vol w-full" />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ================= MENÜ ve AÇILIŞ ================= */
 const GAMES = [
   { id: 'balloon', c: '#ff4d6d' }, { id: 'animals', c: '#ff9f1c' }, { id: 'count', c: '#2ec27e' },
@@ -1733,12 +1811,23 @@ function App() {
   const [stars, setStars] = useState(() => parseInt(load('stars', '0'), 10) || 0);
   const [theme, setTheme] = useState(() => { const t = load('theme', 'sky'); return THEMES.some((x) => x.id === t) ? t : 'sky'; });
   const [sheet, setSheet] = useState(false);
+  const [sndSheet, setSndSheet] = useState(false);
+  const [snd, setSnd] = useState(() => {
+    const d = { sfx: { on: true, vol: 0.8 }, voice: { on: true, vol: 1 }, music: { on: true, vol: 0.35 } };
+    try { const v = JSON.parse(load('snd', 'null')); return v && v.sfx && v.voice && v.music ? v : d; } catch (e) { return d; }
+  });
   const [screen, setScreen] = useState('splash');
   const [bursts, setBursts] = useState([]);
   const [pulse, setPulse] = useState(0);
   const promptRef = useRef('');
   S.lang = lang; S.sound = sound;
+  S.sfxOn = snd.sfx.on; S.voiceOn = snd.voice.on; S.musicOn = snd.music.on; S.voiceVol = snd.voice.vol; S.musicVol = snd.music.vol;
 
+  useEffect(() => { save('snd', JSON.stringify(snd)); setSfxVol(snd.sfx.vol); MUSIC.level(); if (!snd.voice.on) hush(); }, [snd]);
+  useEffect(() => {
+    if (sound && snd.music.on && snd.music.vol > 0 && screen !== 'splash') MUSIC.start(); else MUSIC.stop();
+  }, [sound, snd.music.on, snd.music.vol > 0, screen]);
+  useEffect(() => { MUSIC.mute(screen === 'piano'); }, [screen]);
   useEffect(() => save('lang', lang), [lang]);
   useEffect(() => save('sound', sound ? '1' : '0'), [sound]);
   useEffect(() => save('stars', stars), [stars]);
@@ -1768,7 +1857,7 @@ function App() {
   }), []);
 
   const changeLang = (l) => { if (l === lang) return; hush(); S.lang = l; setLang(l); play('click'); };
-  const toggleSound = () => { const n = !sound; S.sound = n; if (!n) hush(); setSound(n); if (n) play('click'); };
+  const setSoundAll = (n) => { S.sound = n; if (!n) hush(); setSound(n); if (n) play('click'); };
   const goHome = () => { hush(); play('click'); setScreen('menu'); };
   const go = (id) => { unlock(); play('click'); speak(T[lang].games[id]); setScreen(id); };
   const start = () => { unlock(); S.sound && SFX.win(); speak(T[lang].welcome); setScreen('menu'); };
@@ -1800,7 +1889,7 @@ function App() {
             </button>
           ))}
         </div>
-        <button onClick={toggleSound} aria-label="Ses" className={tb} style={B}>{sound ? '🎵' : '🔇'}</button>
+        <button onClick={() => { play('click'); setSndSheet(true); }} aria-label="Ses" className={tb} style={B}>{sound ? '🔊' : '🔇'}</button>
       </header>
 
       <main key={screen} className="screen-in relative z-10 flex-1 min-h-0 flex flex-col">
@@ -1809,6 +1898,7 @@ function App() {
         {G && <G lang={lang} fx={fx} />}
       </main>
 
+      {sndSheet && <SoundSheet lang={lang} sound={sound} setSound={setSoundAll} snd={snd} setSnd={setSnd} onClose={() => { play('click'); setSndSheet(false); }} />}
       {sheet && <ThemeSheet lang={lang} theme={theme} setTheme={setTheme} onClose={() => { play('click'); setSheet(false); }} />}
 
       <div className="fixed inset-0 pointer-events-none z-50 overflow-hidden">
