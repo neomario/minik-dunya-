@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Minik Dünya</title>
+<meta name="claude:search" content="Minik Dünya, 3-7 yaş çocuklar için Türkçe ve İngilizce seslendirmeli on bir mini oyunluk bir tablet oyunu. Balon patlatma, hayvan bulma, sayı sayma, şekil eşleştirme, piyano, 10 kategorili yapboz, hafıza kartları, boyama, örüntü, ce-ee ve büyük-küçük oyunları içerir. Parlak gökyüzü renkleri, büyük dokunmatik butonlar, konfeti ve yıldız ödülleri var. Okul öncesi eğitici oyun, kids learning games.">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Minik Dünya">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#5ec2ff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>/*FONTS*/</style>
+<style>/*TW*/</style>
+<style>
+/* VOICE: neşeli, sıcak, oyuncak gibi — okuma bilmeyen çocuk için ikon + ses
+   IDEA: güneşli bir oyun bahçesi; her şey dokununca esneyen plastik oyuncak
+   PICTURE: oyun alanının kendisi — balonlar, hayvan kartları, piyano tuşları
+   COLOUR and TYPE: gökyüzü mavisi zemin, güneş sarısı, çilek pembesi, nane yeşili, turuncu; Baloo 2
+   LAYOUT: üstte ince kontrol çubuğu, altında tam ekran oyun alanı; iPad yatay öncelikli */
+:root{--tb:clamp(48px,7.2vmin,66px);--bs:clamp(84px,17vmin,170px);--it:clamp(44px,min(13vw,13vh),128px);--sh:clamp(64px,min(18vw,21vh),190px);--nb:clamp(78px,min(16vw,15vh),150px);--mc:clamp(100px,min(14.2vw,calc((100dvh - 230px) / 2.3)),230px);--pz:clamp(98px,min(17vw,calc((100dvh - 250px) / 2.3)),190px);--pc:clamp(40px,min(8vw,9vh),72px);--pb:clamp(44px,6.4vmin,60px);--sw:clamp(32px,5vmin,48px);--pt:clamp(42px,min(13vw,16vh),120px);--bx:min(calc((100vw - 90px) / 3),calc(100dvh - 240px),300px);--ac:min(calc((100vw - 72px) / 2),calc((100dvh - 250px) / 2))}
+@media (orientation:landscape){:root{--ac:min(calc((min(100vw,1024px) - 120px) / 4),calc(100dvh - 210px))}}
+@media (orientation:portrait){:root{--mc:clamp(100px,min(27vw,calc((100dvh - 300px) / 4.3)),230px);--pz:clamp(98px,min(28vw,calc((100dvh - 260px) / 4.4)),190px)}}
+html,body{height:100%;margin:0;overscroll-behavior:none;background:#8fd6ff}
+body{font-family:'Baloo 2',ui-rounded,system-ui,sans-serif;color:#2b2d42;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;overflow:hidden}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){.breathe,.cloud,.title-ch,.play-btn::after{animation:none!important}}
+</style>
+</head>
+<body>
+<style>
+.th-sky{--font:'Baloo 2',ui-rounded,system-ui,sans-serif;--bbg:#fff;--bbd:#fff;--bfg:#2b2d42;--bsh:0 5px 0 rgba(0,0,0,.12);--brad:18px;--acc:#3a86ff;--accfg:#fff;--title:#ff4d6d;--sub:#4a4e7a}
+.th-forest{--font:'Fredoka',ui-rounded,system-ui,sans-serif;--bbg:#8a5a2b;--bbd:#5e3a17;--bfg:#fff3d6;--bsh:0 5px 0 rgba(0,0,0,.25);--brad:16px;--acc:#ffd23f;--accfg:#5e3a17;--title:#fff3d6;--sub:#173f24}
+.th-space{--font:'Fredoka',ui-rounded,system-ui,sans-serif;--bbg:#2a2266;--bbd:#4a3f9a;--bfg:#fff;--bsh:0 5px 0 rgba(0,0,0,.3);--brad:18px;--acc:#ffd23f;--accfg:#241a5c;--title:#ffd23f;--sub:#d6d1ff}
+.th-book{--font:'Sniglet',ui-rounded,system-ui,sans-serif;--bbg:#fff;--bbd:#4a3b52;--bfg:#4a3b52;--bsh:none;--brad:999px;--acc:#ff8fa3;--accfg:#fff;--title:#e0566f;--sub:#6b5a74}
+.th-sky.scene{background:linear-gradient(172deg,#5ec2ff 0%,#a6e2ff 42%,#ffe0f0 82%,#fff0c4 100%)}
+.th-forest.scene{background:linear-gradient(180deg,#9fe3c4 0%,#6cc58e 38%,#2f8a4e 70%,#1f6338 100%)}
+.th-space.scene{background:radial-gradient(ellipse at 50% 120%,#4b2a8f 0%,#241a5c 45%,#110f33 100%)}
+.th-book.scene{background-color:#fff6e6;background-image:radial-gradient(#f1dcc0 1.6px,transparent 1.6px);background-size:26px 26px}
+.byline{font-size:clamp(.9rem,2vmin,1.2rem);color:var(--sub);opacity:.85}
+.th-forest .byline{color:#fff3d6;margin-top:.7em}
+.tbtn{background:var(--bbg);border:3px solid var(--bbd);color:var(--bfg);box-shadow:var(--bsh);border-radius:var(--brad)}
+.twinkle{animation:twinkle 3s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.25}to{opacity:1}}
+.th-title{font-size:clamp(2rem,6vmin,3.8rem);line-height:1.05;font-weight:800;color:var(--title);text-align:center}
+.th-sky .th-title{text-shadow:0 4px 0 #fff,0 8px 16px rgba(40,60,120,.18)}
+.th-forest .th-title{padding:.12em .8em .2em;border-radius:22px;background:linear-gradient(180deg,#c98a4b,#a86a32);border:5px solid #6b4219;box-shadow:0 8px 0 #4a2c0e;transform:rotate(-1.5deg);text-shadow:0 3px 0 #6b4219;font-weight:700}
+.th-space .th-title{text-shadow:0 0 24px rgba(255,210,63,.55),0 4px 0 #b8860b;font-weight:700}
+.mc{display:block;box-sizing:border-box;width:var(--mc);padding:calc(var(--mc)*.05) calc(var(--mc)*.05) calc(var(--mc)*.06);text-align:center;cursor:pointer;position:relative;transition:transform .2s,box-shadow .2s;font-family:inherit}
+.mc img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;pointer-events:none}
+.mc span{display:block;padding-top:.4em;font-weight:800;font-size:calc(var(--mc)*.112);line-height:1.15}
+.th-sky .mc,.th-space .mc{--r:0deg!important}
+.mc:active{transform:rotate(var(--r)) scale(.95)}
+.th-sky .mc{background:#fff;border-radius:26px;box-shadow:0 8px 0 var(--c),0 14px 24px rgba(40,60,120,.18)}
+.th-sky .mc img{border-radius:18px}.th-sky .mc span{color:#2b2d42}
+.th-forest .mc{background:linear-gradient(180deg,#d9a066,#b97a43);border:4px solid #6b4219;border-radius:18px;box-shadow:0 7px 0 #4a2c0e,0 14px 20px rgba(0,0,0,.25);transform:rotate(var(--r))}
+.th-forest .mc img{border-radius:10px;border:3px solid #6b4219;box-sizing:border-box}
+.th-forest .mc span{margin-top:.45em;padding:.2em .1em;border-radius:8px;background:#fff3d6;color:#4a2c0e;font-weight:700}
+.th-space .mc{background:rgba(30,24,80,.88);border:3px solid var(--c);border-radius:28px;box-shadow:0 0 22px var(--c),0 10px 24px rgba(0,0,0,.35)}
+.th-space .mc img{border-radius:20px}.th-space .mc span{color:#fff;font-weight:700}
+.th-book .mc{background:#fff;border-radius:6px;box-shadow:0 2px 0 #e8d6bc,0 10px 22px rgba(90,60,30,.18);transform:rotate(var(--r))}
+.th-book .mc::before{content:'';position:absolute;left:29%;top:-12px;width:42%;height:22px;background:var(--c);opacity:.65;transform:rotate(calc(var(--r) * -1.5))}
+.th-book .mc span{color:#4a3b52;font-weight:400}
+.mc-mini{width:clamp(44px,8vmin,70px);aspect-ratio:1}
+.th-sky>.mc-mini{background:#fff;border-radius:16px;box-shadow:0 6px 0 #ff4d6d}
+.th-forest>.mc-mini{background:#c98a4b;border:4px solid #6b4219;border-radius:12px;transform:translateY(-50%) rotate(-4deg)}
+.th-space>.mc-mini{background:#1e1850;border:3px solid #3fe0f0;border-radius:18px;box-shadow:0 0 16px #3fe0f0}
+.th-book>.mc-mini{background:#fff;border-radius:4px;box-shadow:0 6px 14px rgba(90,60,30,.25);transform:translateY(-50%) rotate(4deg)}
+.sun{position:absolute;right:7%;top:9%;width:clamp(70px,13vmin,130px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 38%,#fff6b0,#ffd23f 60%,#ffb703);box-shadow:0 0 0 18px rgba(255,214,60,.18),0 0 0 38px rgba(255,214,60,.1)}
+.hill{position:absolute;left:-10%;right:-10%;bottom:-16vh;height:30vh;border-radius:50% 50% 0 0;background:linear-gradient(180deg,#9be7a8,#6fd08a);opacity:.55}
+.cloud{position:absolute;left:0;background:#fff;border-radius:999px;opacity:.85;animation:drift linear infinite}
+.cloud::before,.cloud::after{content:'';position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:50%;height:150%;left:16%;top:-75%}
+.cloud::after{width:36%;height:115%;right:14%;top:-48%}
+@keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+@keyframes breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-9px) scale(1.03)}}
+.breathe{animation:breathe 3.2s ease-in-out infinite}
+@keyframes screenIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+.screen-in{animation:screenIn .38s cubic-bezier(.3,1.3,.5,1) both}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-12px) rotate(-4deg)}40%{transform:translateX(10px) rotate(3deg)}60%{transform:translateX(-7px) rotate(-2deg)}80%{transform:translateX(5px)}}
+.shake{animation:shake .5s ease}
+@keyframes jump{0%,100%{transform:translateY(0) scale(1)}30%{transform:translateY(-22%) scale(1.1)}55%{transform:translateY(0) scale(.96)}75%{transform:translateY(-8%) scale(1.03)}}
+.jump{animation:jump .9s ease}
+@keyframes appear{from{opacity:0;transform:scale(0) rotate(-25deg)}to{opacity:1;transform:none}}
+.appear{animation:appear .45s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes pulse{0%{transform:scale(1)}40%{transform:scale(1.45)}100%{transform:scale(1)}}
+.pulse{display:inline-block;animation:pulse .5s ease}
+@keyframes wiggle{0%,100%{transform:translateY(-14px) scale(1.1) rotate(-5deg)}50%{transform:translateY(-14px) scale(1.1) rotate(5deg)}}
+.wiggle{animation:wiggle .7s ease-in-out infinite}
+.drop{filter:drop-shadow(0 6px 6px rgba(30,40,90,.18))}
+.mcard{width:var(--mc);height:calc(var(--mc) * 1.05)}
+.acard{width:var(--ac);height:var(--ac)}
+/* açılış */
+@keyframes wave{0%,100%{transform:translateY(0)}50%{transform:translateY(-12%)}}
+.title-ch{animation:wave 2.2s ease-in-out infinite;text-shadow:0 4px 0 rgba(255,255,255,.9),0 8px 14px rgba(40,60,120,.18)}
+.play-btn{position:relative}
+.play-btn::after{content:'';position:absolute;inset:-6px;border-radius:50%;border:6px solid #ffd23f;animation:ring 1.6s ease-out infinite;pointer-events:none}
+@keyframes ring{from{transform:scale(1);opacity:.9}to{transform:scale(1.4);opacity:0}}
+/* balonlar */
+.balloon{position:absolute;top:100%;animation:rise var(--d) linear forwards;cursor:pointer;touch-action:manipulation}
+@keyframes rise{to{transform:translateY(calc(-100vh - 100%))}}
+.sway{transform-origin:50% 100%;animation:sway var(--w) ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-6deg) translateX(-8px)}to{transform:rotate(6deg) translateX(8px)}}
+.bal{position:relative;width:100%;aspect-ratio:5/6;border-radius:50% 50% 47% 47%/55% 55% 45% 45%;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.9) 0 6%,rgba(255,255,255,0) 17%),radial-gradient(circle at 50% 42%,var(--c),color-mix(in srgb,var(--c) 72%,#000) 105%);opacity:.93;box-shadow:inset -10px -14px 26px rgba(0,0,0,.14)}
+.bal::after{content:'';position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);border:7px solid transparent;border-bottom:9px solid color-mix(in srgb,var(--c) 80%,#000);border-top:0}
+.mini-bal{display:inline-block;width:1.1em;height:1.3em;border-radius:50% 50% 47% 47%/55% 55% 45% 45%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.85) 0 10%,rgba(255,255,255,0) 26%),var(--c);box-shadow:inset -3px -4px 6px rgba(0,0,0,.15)}
+.pt{position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;animation:pt .6s ease-out forwards}
+@keyframes pt{from{transform:translate(-50%,-50%) scale(1);opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2);opacity:0}}
+/* konfeti */
+.cf{position:absolute;left:0;top:0;line-height:1;animation:cf 1.35s cubic-bezier(.15,.7,.3,1) both}
+@keyframes cf{0%{opacity:1;transform:translate(-50%,-50%) scale(.2)}70%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r)) scale(1)}}
+/* piyano */
+.key{transition:transform .08s,box-shadow .08s,filter .08s}
+.note{position:absolute;left:50%;top:6%;z-index:5;font-size:clamp(2rem,5vmin,3.4rem);line-height:1;pointer-events:none;text-shadow:0 2px 0 #fff;animation:noteUp 1.25s ease-out forwards}
+@keyframes noteUp{0%{opacity:0;transform:translate(-50%,0) scale(.5)}15%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),-30vh) scale(1.4) rotate(var(--r))}}
+/* hafıza kartları */
+.flip{perspective:900px;padding:0;border:0;background:none}
+.fi{position:relative;width:100%;height:100%;transition:transform .45s cubic-bezier(.3,1.3,.5,1);transform-style:preserve-3d}
+.fi.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:24px;display:flex;align-items:center;justify-content:center;line-height:1;-webkit-backface-visibility:hidden;backface-visibility:hidden;box-shadow:0 6px 0 rgba(0,0,0,.15)}
+.back{background:repeating-linear-gradient(45deg,#5fb8ff 0 14px,#3a86ff 14px 28px);border:5px solid #fff}
+.front{background:#fff;transform:rotateY(180deg)}
+.front.matched{box-shadow:0 0 0 6px #2ec27e,0 6px 0 rgba(0,0,0,.15)}
+/* sıradaki ne */
+.no-sb{scrollbar-width:none}.no-sb::-webkit-scrollbar{display:none}
+.crayon{background-image:linear-gradient(135deg,rgba(255,255,255,.45),rgba(255,255,255,0) 45%)!important}
+.qbox{background:#fff;border:5px dashed #3a86ff;animation:breathe 1.6s ease-in-out infinite}
+/* ce-ee */
+.hole-cell{position:relative}
+.hole-back{position:absolute;left:8%;right:8%;bottom:9%;height:26%;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#3b2414,#6b4226)}
+.hole-clip{position:absolute;left:0;right:0;top:0;bottom:22%;overflow:hidden;display:flex;justify-content:center;align-items:flex-end}
+.hole-front{position:absolute;left:3%;right:3%;bottom:0;height:23%;border-radius:0 0 50% 50%/0 0 100% 100%;background:linear-gradient(#b07a4c,#8a5a34);box-shadow:inset 0 6px 0 #c8956b;pointer-events:none}
+.peek{border:0;background:none;padding:0;line-height:1;transform:translateY(105%);animation:peek 2.1s ease-in-out forwards;touch-action:manipulation;cursor:pointer}
+@keyframes peek{0%{transform:translateY(105%)}18%,80%{transform:translateY(4%)}100%{transform:translateY(105%)}}
+.peek.caught{animation:caught .4s ease-out forwards}
+@keyframes caught{0%{transform:translateY(4%) scale(1)}50%{transform:translateY(-10%) scale(1.3) rotate(15deg)}100%{transform:translateY(0) scale(.2);opacity:0}}
+</style>
+<div id="root"><div style="height:100dvh;display:flex;align-items:center;justify-content:center;font:800 2rem 'Baloo 2',system-ui;color:#3a86ff;background:linear-gradient(172deg,#5ec2ff,#ffe0f0)">🎈 Minik Dünya…</div></div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>
